@@ -152,7 +152,8 @@ class MonthlyBarChart extends StatelessWidget {
     final sorted = monthlyTotals.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
 
-    final maxVal = sorted.map((e) => e.value).reduce((a, b) => a > b ? a : b);
+    final maxVal = sorted.map((e) => e.value).fold(0.0, (a, b) => a > b ? a : b);
+    final maxY = maxVal > 0 ? maxVal * 1.2 : 100.0;
 
     final groups = sorted.asMap().entries.map((entry) {
       final i = entry.key;
@@ -182,7 +183,7 @@ class MonthlyBarChart extends StatelessWidget {
       height: 220,
       child: BarChart(
         BarChartData(
-          maxY: maxVal * 1.2,
+          maxY: maxY,
           barGroups: groups,
           gridData: FlGridData(
             show: true,
@@ -211,9 +212,7 @@ class MonthlyBarChart extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      Formatters.formatMonthYear(date)
-                          .substring(0, 3)
-                          .toUpperCase(),
+                      Formatters.formatMonthShort(date),
                       style: TextStyle(
                         fontSize: 10,
                         color: Colors.grey.shade500,

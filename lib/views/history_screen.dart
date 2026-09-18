@@ -15,6 +15,7 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currency = ref.watch(currencyProvider);
     final selectedFilter = ref.watch(selectedCategoryFilterProvider);
+    final searchQuery = ref.watch(searchQueryFilterProvider);
     final expenses = ref.watch(filteredExpensesProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -24,6 +25,8 @@ class HistoryScreen extends ConsumerWidget {
       final key = Formatters.formatGroupDate(e.date);
       grouped.putIfAbsent(key, () => []).add(e);
     }
+
+    final hasActiveFilter = selectedFilter != null || searchQuery.isNotEmpty;
 
     return Scaffold(
       backgroundColor: isDark ? AppTheme.surface : const Color(0xFFF7F7FB),
@@ -35,7 +38,7 @@ class HistoryScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(right: 16),
               child: Center(
                 child: Text(
-                  '${expenses.length} dépenses',
+                  '${expenses.length} dépense${expenses.length > 1 ? 's' : ''}',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey.shade500,
@@ -48,6 +51,29 @@ class HistoryScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          // ── Search Field ─────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              onChanged: (v) =>
+                  ref.read(searchQueryFilterProvider.notifier).state = v,
+              decoration: InputDecoration(
+                hintText: 'Rechercher par titre ou note…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        onPressed: () => ref
+                            .read(searchQueryFilterProvider.notifier)
+                            .state = '',
+                      )
+                    : null,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            ),
+          ),
+
           // ── Category Filter Chips ────────────────────────────────────────
           _CategoryFilterBar(
             selected: selectedFilter,
@@ -60,13 +86,29 @@ class HistoryScreen extends ConsumerWidget {
           Expanded(
             child: expenses.isEmpty
                 ? EmptyStateWidget(
-                    title: selectedFilter != null
-                        ? 'Aucune dépense dans cette catégorie'
+                    title: hasActiveFilter
+                        ? 'Aucun résultat trouvé'
                         : 'Aucune dépense enregistrée',
-                    subtitle: selectedFilter != null
-                        ? 'Essayez un autre filtre ou ajoutez une dépense'
+                    subtitle: hasActiveFilter
+                        ? 'Essayez de modifier votre recherche ou de réinitialiser les filtres'
                         : 'Commencez à enregistrer vos dépenses\npour les voir ici',
-                    icon: Icons.search_off_rounded,
+                    icon: hasActiveFilter
+                        ? Icons.search_off_rounded
+                        : Icons.receipt_long_outlined,
+                    action: hasActiveFilter
+                        ? OutlinedButton.icon(
+                            onPressed: () {
+                              ref
+                                  .read(selectedCategoryFilterProvider.notifier)
+                                  .state = null;
+                              ref
+                                  .read(searchQueryFilterProvider.notifier)
+                                  .state = '';
+                            },
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Réinitialiser les filtres'),
+                          )
+                        : null,
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),

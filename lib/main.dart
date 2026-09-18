@@ -7,6 +7,7 @@ import 'core/theme.dart';
 import 'models/expense.dart';
 import 'services/hive_service.dart';
 import 'services/demo_data.dart';
+import 'viewmodels/expense_viewmodel.dart';
 import 'views/dashboard_screen.dart';
 import 'views/history_screen.dart';
 import 'views/stats_screen.dart';
@@ -45,12 +46,14 @@ class ExpenseTrackerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'Suivi Dépenses',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       locale: const Locale('fr', 'FR'),
       home: const MainShell(),
     );
@@ -67,8 +70,6 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell>
     with TickerProviderStateMixin {
-  int _currentIndex = 0;
-
   late final List<Widget> _screens = [
     const DashboardScreen(),
     const HistoryScreen(),
@@ -78,6 +79,8 @@ class _MainShellState extends ConsumerState<MainShell>
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = ref.watch(currentTabIndexProvider);
+
     return Scaffold(
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
@@ -86,8 +89,8 @@ class _MainShellState extends ConsumerState<MainShell>
           child: child,
         ),
         child: KeyedSubtree(
-          key: ValueKey(_currentIndex),
-          child: _screens[_currentIndex],
+          key: ValueKey(currentIndex),
+          child: _screens[currentIndex],
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -98,8 +101,8 @@ class _MainShellState extends ConsumerState<MainShell>
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: (i) => setState(() => _currentIndex = i),
+        currentIndex: currentIndex,
+        onTap: (i) => ref.read(currentTabIndexProvider.notifier).state = i,
       ),
     );
   }
@@ -165,49 +168,37 @@ class _BottomNavBar extends StatelessWidget {
           height: 64,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: items.asMap().entries.map((entry) {
-              final i = entry.key;
-              final item = entry.value;
-              final isSelected = i == currentIndex;
-
-              // Gap for FAB in the middle
-              if (i == 2 && items.length == 4) {
-                return Row(
-                  children: [
-                    const SizedBox(width: 40),
-                    _NavItem(
-                      activeIcon: item.$1,
-                      inactiveIcon: item.$2,
-                      label: item.$3,
-                      isSelected: isSelected,
-                      onTap: () => onTap(i),
-                    ),
-                  ],
-                );
-              }
-              if (i == 1 && items.length == 4) {
-                return Row(
-                  children: [
-                    _NavItem(
-                      activeIcon: item.$1,
-                      inactiveIcon: item.$2,
-                      label: item.$3,
-                      isSelected: isSelected,
-                      onTap: () => onTap(i),
-                    ),
-                    const SizedBox(width: 40),
-                  ],
-                );
-              }
-
-              return _NavItem(
-                activeIcon: item.$1,
-                inactiveIcon: item.$2,
-                label: item.$3,
-                isSelected: isSelected,
-                onTap: () => onTap(i),
-              );
-            }).toList(),
+            children: [
+              _NavItem(
+                activeIcon: items[0].$1,
+                inactiveIcon: items[0].$2,
+                label: items[0].$3,
+                isSelected: currentIndex == 0,
+                onTap: () => onTap(0),
+              ),
+              _NavItem(
+                activeIcon: items[1].$1,
+                inactiveIcon: items[1].$2,
+                label: items[1].$3,
+                isSelected: currentIndex == 1,
+                onTap: () => onTap(1),
+              ),
+              const SizedBox(width: 44),
+              _NavItem(
+                activeIcon: items[2].$1,
+                inactiveIcon: items[2].$2,
+                label: items[2].$3,
+                isSelected: currentIndex == 2,
+                onTap: () => onTap(2),
+              ),
+              _NavItem(
+                activeIcon: items[3].$1,
+                inactiveIcon: items[3].$2,
+                label: items[3].$3,
+                isSelected: currentIndex == 3,
+                onTap: () => onTap(3),
+              ),
+            ],
           ),
         ),
       ),

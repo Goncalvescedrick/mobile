@@ -29,7 +29,7 @@ List<Expense> generateDemoExpenses() {
     make(title: 'Courses Marché Central', amount: 18500, categoryId: 'food', daysAgo: 0),
     make(title: 'Restaurant La Terrasse', amount: 12000, categoryId: 'food', daysAgo: 1, note: 'Déjeuner avec collègues'),
     make(title: 'Taxi moto', amount: 1500, categoryId: 'transport', daysAgo: 1),
-    make(title: 'Loyer mensuel', amount: 75000, categoryId: 'housing', daysAgo: 2, note: 'Août 2026'),
+    make(title: 'Loyer mensuel', amount: 75000, categoryId: 'housing', daysAgo: 2, note: 'Loyer en cours'),
     make(title: 'Pharmacie Centrale', amount: 8200, categoryId: 'health', daysAgo: 3),
     make(title: 'Carburant véhicule', amount: 25000, categoryId: 'transport', daysAgo: 4),
     make(title: 'Netflix abonnement', amount: 7500, categoryId: 'leisure', daysAgo: 5),
@@ -46,5 +46,21 @@ List<Expense> generateDemoExpenses() {
     make(title: 'Électricité CIE', amount: 18000, categoryId: 'housing', daysAgo: 25),
     make(title: 'Eau SODECI', amount: 6500, categoryId: 'housing', daysAgo: 25),
     make(title: 'Pizzeria Centro', amount: 14000, categoryId: 'food', daysAgo: 28, note: 'Soirée pizza'),
+    // Mois précédent (-1 mois)
+    make(title: 'Loyer mensuel', amount: 75000, categoryId: 'housing', daysAgo: 33),
+    make(title: 'Courses Carrefour', amount: 32000, categoryId: 'food', daysAgo: 36),
+    make(title: 'Vidange & Révision Auto', amount: 45000, categoryId: 'transport', daysAgo: 40),
+    make(title: 'Abonnement Salle de sport', amount: 20000, categoryId: 'health', daysAgo: 44),
+    make(title: 'Dîner Gastronomique', amount: 28000, categoryId: 'food', daysAgo: 48),
+    // Mois précédent (-2 mois)
+    make(title: 'Loyer mensuel', amount: 75000, categoryId: 'housing', daysAgo: 63),
+    make(title: 'Billets concert', amount: 15000, categoryId: 'leisure', daysAgo: 68),
+    make(title: 'Courses Hypermarché', amount: 29000, categoryId: 'food', daysAgo: 72),
+    make(title: 'Lunettes de vue', amount: 55000, categoryId: 'health', daysAgo: 76),
+    make(title: 'Carburant Total', amount: 24000, categoryId: 'transport', daysAgo: 82),
+    // Mois précédent (-3 mois)
+    make(title: 'Loyer mensuel', amount: 75000, categoryId: 'housing', daysAgo: 94),
+    make(title: 'Achats Maison Déco', amount: 42000, categoryId: 'shopping', daysAgo: 100),
+    make(title: 'Courses marché', amount: 19000, categoryId: 'food', daysAgo: 105),
   ];
 }

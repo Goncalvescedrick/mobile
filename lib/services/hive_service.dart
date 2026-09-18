@@ -49,11 +49,21 @@ class HiveService {
 
   // Settings
   static double getMonthlyBudget() {
-    return _settingsBox?.get('monthly_budget', defaultValue: 0.0) ?? 0.0;
+    final val = _settingsBox?.get('monthly_budget', defaultValue: 0.0);
+    if (val is num) return val.toDouble();
+    return 0.0;
   }
 
   static Future<void> setMonthlyBudget(double budget) async {
     await _settingsBox?.put('monthly_budget', budget);
+  }
+
+  static String getThemeMode() {
+    return _settingsBox?.get('theme_mode', defaultValue: 'system') ?? 'system';
+  }
+
+  static Future<void> setThemeMode(String mode) async {
+    await _settingsBox?.put('theme_mode', mode);
   }
 
   static String getCurrency() {

@@ -32,6 +32,10 @@ class Formatters {
     return _monthYearFormat.format(date);
   }
 
+  static String formatMonthShort(DateTime date) {
+    return DateFormat.MMM('fr_FR').format(date).toUpperCase();
+  }
+
   static String formatGroupDate(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -53,6 +57,7 @@ class Formatters {
     final dateOnly = DateTime(date.year, date.month, date.day);
     final diff = today.difference(dateOnly).inDays;
 
+    if (diff < 0) return 'À venir';
     if (diff == 0) return "Aujourd'hui";
     if (diff == 1) return 'Hier';
     if (diff < 7) return 'Il y a $diff jours';

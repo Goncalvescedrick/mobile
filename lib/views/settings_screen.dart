@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../core/theme.dart';
+import '../models/category.dart';
+import '../services/demo_data.dart';
 import '../viewmodels/expense_viewmodel.dart';
 import '../core/formatters.dart';
 
@@ -31,8 +34,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _saveBudget() async {
-    final val = double.tryParse(
-        _budgetController.text.replaceAll(' ', '').replaceAll(',', '.'));
+    final text =
+        _budgetController.text.trim().replaceAll(' ', '').replaceAll(',', '.');
+    if (text.isEmpty) {
+      await ref.read(monthlyBudgetProvider.notifier).setBudget(0);
+      if (mounted) {
+        FocusScope.of(context).unfocus();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Budget réinitialisé ✓')),
+        );
+      }
+      return;
+    }
+
+    final val = double.tryParse(text);
     if (val != null && val >= 0) {
       await ref.read(monthlyBudgetProvider.notifier).setBudget(val);
       if (mounted) {
@@ -41,6 +56,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SnackBar(content: Text('Budget mis à jour ✓')),
         );
       }
+    }
+  }
+
+  void _exportCSV() {
+    final expenses = ref.read(expenseListProvider);
+    final currency = ref.read(currencyProvider);
+    if (expenses.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aucune dépense à exporter')),
+      );
+      return;
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln('Date,Titre,Montant,Devise,Catégorie,Note');
+    for (final e in expenses) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(e.date);
+      final cat = DefaultCategories.getById(e.categoryId).name;
+      final cleanTitle = e.title.replaceAll(',', ' ');
+      final cleanNote = e.note.replaceAll(',', ' ');
+      buffer.writeln('$dateStr,$cleanTitle,${e.amount},$currency,$cat,$cleanNote');
+    }
+
+    Clipboard.setData(ClipboardData(text: buffer.toString()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${expenses.length} dépenses exportées et copiées au presse-papier !'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _loadDemoData() async {
+    final expenses = generateDemoExpenses();
+    for (final e in expenses) {
+      await ref.read(expenseListProvider.notifier).addExpense(e);
+    }
+    await ref.read(monthlyBudgetProvider.notifier).setBudget(200000);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Données de démo rechargées ✓')),
+      );
     }
   }
 
@@ -81,6 +138,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final currency = ref.watch(currencyProvider);
     final budget = ref.watch(monthlyBudgetProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final expenseCount = ref.watch(expenseListProvider).length;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -151,6 +209,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
 
             const SizedBox(height: 28),
+
+            // ── Display Section ─────────────────────────────────────────────
+            _SectionTitle('Affichage'),
+            const SizedBox(height: 12),
+
+            _SettingsCard(
+              isDark: isDark,
+              children: [
+                _SettingsRow(
+                  icon: Icons.palette_rounded,
+                  iconColor: AppTheme.secondary,
+                  title: 'Thème',
+                  subtitle: 'Mode d\'affichage visuel',
+                  child: DropdownButton<ThemeMode>(
+                    value: themeMode,
+                    underline: const SizedBox(),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primary,
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: ThemeMode.system,
+                        child: Text('Système'),
+                      ),
+                      DropdownMenuItem(
+                        value: ThemeMode.light,
+                        child: Text('Clair'),
+                      ),
+                      DropdownMenuItem(
+                        value: ThemeMode.dark,
+                        child: Text('Sombre'),
+                      ),
+                    ],
+                    onChanged: (mode) {
+                      if (mode != null) {
+                        ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
 
             // ── Budget Section ──────────────────────────────────────────────
             _SectionTitle('Budget & Devise'),
@@ -230,6 +334,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
                     },
                   ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // ── Data & Backup Section ───────────────────────────────────────
+            _SectionTitle('Gestion des données'),
+            const SizedBox(height: 12),
+
+            _SettingsCard(
+              isDark: isDark,
+              children: [
+                ListTile(
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.file_download_rounded,
+                        color: AppTheme.primary, size: 18),
+                  ),
+                  title: const Text(
+                    'Exporter en CSV',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Copier toutes les dépenses au format tableur',
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  onTap: _exportCSV,
+                ),
+                Divider(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.grey.shade100),
+                ListTile(
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppTheme.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.refresh_rounded,
+                        color: AppTheme.success, size: 18),
+                  ),
+                  title: const Text(
+                    'Recharger les données de démo',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Insérer un jeu d\'exemples sur plusieurs mois',
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                  onTap: _loadDemoData,
                 ),
               ],
             ),

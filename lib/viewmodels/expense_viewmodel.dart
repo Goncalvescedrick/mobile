@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/expense.dart';
@@ -89,14 +90,62 @@ class CurrencyNotifier extends StateNotifier<String> {
   }
 }
 
-// ─── Category Filter for History ─────────────────────────────────────────────
+// ─── Theme Mode ───────────────────────────────────────────────────────────────
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+  return ThemeModeNotifier();
+});
+
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  ThemeModeNotifier() : super(_modeFromString(HiveService.getThemeMode()));
+
+  static ThemeMode _modeFromString(String mode) {
+    switch (mode) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  static String _modeToString(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'light';
+      case ThemeMode.dark:
+        return 'dark';
+      case ThemeMode.system:
+        return 'system';
+    }
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    await HiveService.setThemeMode(_modeToString(mode));
+    state = mode;
+  }
+}
+
+// ─── Active Navigation Tab ───────────────────────────────────────────────────
+final currentTabIndexProvider = StateProvider<int>((ref) => 0);
+
+// ─── Search & Category Filter for History ────────────────────────────────────
 final selectedCategoryFilterProvider = StateProvider<String?>((ref) => null);
+final searchQueryFilterProvider = StateProvider<String>((ref) => '');
 
 final filteredExpensesProvider = Provider<List<Expense>>((ref) {
   final all = ref.watch(expenseListProvider);
   final filter = ref.watch(selectedCategoryFilterProvider);
-  if (filter == null) return all;
-  return all.where((e) => e.categoryId == filter).toList();
+  final query = ref.watch(searchQueryFilterProvider).trim().toLowerCase();
+
+  return all.where((e) {
+    final matchesCategory = filter == null || e.categoryId == filter;
+    final matchesQuery = query.isEmpty ||
+        e.title.toLowerCase().contains(query) ||
+        e.note.toLowerCase().contains(query);
+    return matchesCategory && matchesQuery;
+  }).toList();
 });
 
 // ─── Stats Period ─────────────────────────────────────────────────────────────
@@ -148,13 +197,42 @@ final dashboardCategoryTotalsProvider = Provider<Map<String, double>>((ref) {
   return totals;
 });
 
-// ─── Monthly Bar Chart Data ───────────────────────────────────────────────────
+// ─── Monthly Bar Chart Data (Continuous Timeline) ───────────────────────────
 final monthlyTotalsProvider = Provider<Map<DateTime, double>>((ref) {
   final expenses = ref.watch(statsExpensesProvider);
+  final period = ref.watch(statsPeriodProvider);
+  final now = DateTime.now();
+
+  int count;
+  switch (period) {
+    case StatsPeriod.thisMonth:
+      count = 1;
+      break;
+    case StatsPeriod.threeMonths:
+      count = 3;
+      break;
+    case StatsPeriod.sixMonths:
+      count = 6;
+      break;
+    case StatsPeriod.thisYear:
+      count = now.month;
+      break;
+  }
+
+  // Pre-fill chronological months with 0.0
   final Map<DateTime, double> totals = {};
+  for (int i = count - 1; i >= 0; i--) {
+    final mDate = DateTime(now.year, now.month - i, 1);
+    totals[DateTime(mDate.year, mDate.month)] = 0.0;
+  }
+
+  // Accumulate amounts
   for (final e in expenses) {
     final key = DateTime(e.date.year, e.date.month);
-    totals[key] = (totals[key] ?? 0.0) + e.amount;
+    if (totals.containsKey(key)) {
+      totals[key] = (totals[key] ?? 0.0) + e.amount;
+    }
   }
+
   return totals;
 });

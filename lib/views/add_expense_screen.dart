@@ -33,7 +33,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     super.initState();
     if (widget.existingExpense != null) {
       final e = widget.existingExpense!;
-      _amountController.text = e.amount.toStringAsFixed(0);
+      _amountController.text =
+          e.amount % 1 == 0 ? e.amount.toInt().toString() : e.amount.toString();
       _titleController.text = e.title;
       _noteController.text = e.note;
       _selectedCategoryId = e.categoryId;
@@ -50,19 +51,26 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   }
 
   Future<void> _pickDate() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: DateTime(now.year + 2, 12, 31),
       locale: const Locale('fr', 'FR'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppTheme.primary,
-              surface: AppTheme.surfaceLight,
-            ),
+            colorScheme: isDark
+                ? const ColorScheme.dark(
+                    primary: AppTheme.primary,
+                    surface: AppTheme.surfaceLight,
+                  )
+                : const ColorScheme.light(
+                    primary: AppTheme.primary,
+                    surface: Colors.white,
+                  ),
           ),
           child: child!,
         );

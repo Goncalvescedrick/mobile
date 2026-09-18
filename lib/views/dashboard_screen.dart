@@ -187,7 +187,7 @@ class DashboardScreen extends ConsumerWidget {
                     title: 'Dernières dépenses',
                     trailing: recentExpenses.length > 5 ? 'Voir tout' : null,
                     onTrailingTap: () {
-                      // switch tab handled by parent
+                      ref.read(currentTabIndexProvider.notifier).state = 1;
                     },
                   ),
                   const SizedBox(height: 16),
@@ -212,6 +212,14 @@ class DashboardScreen extends ConsumerWidget {
                                 child: ExpenseTile(
                                   expense: e,
                                   currency: currency,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => AddExpenseScreen(
+                                            existingExpense: e),
+                                      ),
+                                    );
+                                  },
                                   onDelete: () {
                                     ref
                                         .read(expenseListProvider.notifier)
